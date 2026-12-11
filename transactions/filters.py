@@ -22,6 +22,14 @@ class TransactionFilter(django_filters.FilterSet):
         lookup_expr="iexact",
     )
 
+    category_id = django_filters.NumberFilter(
+        field_name="category_ref_id",
+    )
+
+    business = django_filters.NumberFilter(
+        field_name="business_id",
+    )
+
     date_from = django_filters.DateFilter(
         field_name="transaction_date",
         lookup_expr="date__gte",
@@ -49,6 +57,8 @@ class TransactionFilter(django_filters.FilterSet):
             "account",
             "destination_account",
             "category",
+            "category_id",
+            "business",
             "date_from",
             "date_to",
             "min_amount",

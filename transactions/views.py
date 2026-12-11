@@ -66,6 +66,8 @@ class TransactionViewSet(viewsets.ModelViewSet):
             .select_related(
                 "account",
                 "destination_account",
+                "category_ref",
+                "business",
             )
         )
 
@@ -546,7 +548,7 @@ class TransactionViewSet(viewsets.ModelViewSet):
 
             self._reverse_effect(instance)
 
-            instance.delete()
+            instance.soft_delete()
 
     def destroy(self, request, *args, **kwargs):
 

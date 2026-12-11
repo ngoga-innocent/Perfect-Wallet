@@ -30,7 +30,6 @@ def verify_password_reset_token(
     )
 
 
-@staticmethod
 def get_latest_verified(
     *,
     user,

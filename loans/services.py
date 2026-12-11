@@ -1,3 +1,4 @@
+from datetime import datetime, time
 from decimal import Decimal
 
 from django.db import transaction as db_transaction
@@ -139,6 +140,7 @@ class LoanService:
             account=account,
             loan=loan,
             transaction_type=Transaction.TransactionType.LOAN,
+            loan_transaction_type=Transaction.LoanTransactionType.INITIAL,
             amount=principal,
             description=description,
             category="loan",
@@ -628,6 +630,14 @@ class LoanService:
 
         
 
+        transaction_timestamp = timezone.now()
+        if payment_date:
+            transaction_timestamp = datetime.combine(
+                payment_date,
+                time.min,
+                tzinfo=timezone.get_current_timezone(),
+            )
+
         Transaction.objects.create(
             user=user,
             account=account,
@@ -639,10 +649,7 @@ class LoanService:
             amount=amount,
             description=transaction_description,
             category="loan",
-            transaction_date=(
-                payment_date
-                or timezone.now().date()
-            ),
+            transaction_date=transaction_timestamp,
         )
 
         print("TRANSACTION CREATED SUCCESSFULLY")

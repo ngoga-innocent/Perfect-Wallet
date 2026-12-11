@@ -55,6 +55,14 @@ class FinancialReminder(models.Model):
         default=Status.PENDING,
     )
 
+    generated_from = models.ForeignKey(
+        "self",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="generated_next",
+    )
+
     created_at = models.DateTimeField(
         auto_now_add=True,
     )
@@ -75,6 +83,13 @@ class FinancialReminder(models.Model):
             ),
         ]
 
+        constraints = [
+            models.UniqueConstraint(
+                fields=["generated_from"],
+                name="unique_generated_next",
+            ),
+        ]
+
     def __str__(self):
         return f"{self.name} - {self.amount}"
 
@@ -88,8 +103,21 @@ class FinancialReminder(models.Model):
         return self.payment_date - timedelta(
             days=self.remind_days_before
         )
-from django.conf import settings
-from django.db import models
+
+    @property
+    def days_until_due(self):
+        return (self.payment_date - timezone.localdate()).days
+
+    @property
+    def is_overdue(self):
+        return (
+            self.status == self.Status.PENDING
+            and self.days_until_due < 0
+        )
+
+    @property
+    def days_overdue(self):
+        return max(0, -self.days_until_due)
 
 
 class ReminderNotification(models.Model):
@@ -139,9 +167,6 @@ class ReminderNotification(models.Model):
             f"{self.notification_date} - "
             f"{self.channel}"
         )
-from django.conf import settings
-from django.db import models
-from django.utils import timezone
 
 
 class UserDevice(models.Model):

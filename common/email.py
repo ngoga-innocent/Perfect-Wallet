@@ -18,7 +18,7 @@ class EmailService:
         """
         Generic email sender.
 
-        All WalletFlow emails should eventually go
+        All P Cash Flow emails should eventually go
         through this method.
         """
 
@@ -63,19 +63,19 @@ class EmailService:
 
         email_config = {
             "password_reset": {
-                "subject": "Reset your WalletFlow password",
+                "subject": "Reset your P Cash Flow password",
                 "title": "Reset your password",
                 "action": "password reset",
             },
 
             "pin_reset": {
-                "subject": "Reset your WalletFlow PIN",
+                "subject": "Reset your P Cash Flow PIN",
                 "title": "Reset your Wallet PIN",
                 "action": "PIN reset",
             },
 
             "email_verification": {
-                "subject": "Verify your WalletFlow email",
+                "subject": "Verify your P Cash Flow email",
                 "title": "Verify your email",
                 "action": "email verification",
             },
@@ -99,7 +99,7 @@ class EmailService:
         }
 
         text_content = (
-            f"Your WalletFlow verification code is "
+            f"Your P Cash Flow verification code is "
             f"{otp}. "
             f"It expires in "
             f"{expires_minutes} minutes."
@@ -123,14 +123,14 @@ class EmailService:
         user,
     ):
 
-        subject = "Welcome to WalletFlow"
+        subject = "Welcome to P Cash Flow"
 
         context = {
             "user": user,
         }
 
         text_content = (
-            f"Welcome to WalletFlow, "
+            f"Welcome to P Cash Flow, "
             f"{user.first_name or user.email}."
         )
 
@@ -152,14 +152,14 @@ class EmailService:
         user,
     ):
 
-        subject = "Your WalletFlow password was changed"
+        subject = "Your P Cash Flow password was changed"
 
         context = {
             "user": user,
         }
 
         text_content = (
-            "Your WalletFlow password was successfully changed."
+            "Your P Cash Flow password was successfully changed."
         )
 
         EmailService.send(
@@ -180,14 +180,14 @@ class EmailService:
         user,
     ):
 
-        subject = "Your WalletFlow PIN was changed"
+        subject = "Your P Cash Flow PIN was changed"
 
         context = {
             "user": user,
         }
 
         text_content = (
-            "Your WalletFlow PIN was successfully changed."
+            "Your P Cash Flow PIN was successfully changed."
         )
 
         EmailService.send(
@@ -210,7 +210,7 @@ class EmailService:
         message,
     ):
 
-        subject = f"WalletFlow security alert: {title}"
+        subject = f"P Cash Flow security alert: {title}"
 
         context = {
             "user": user,
@@ -219,7 +219,7 @@ class EmailService:
         }
 
         text_content = (
-            f"WalletFlow security alert: {title}\n\n"
+            f"P Cash Flow security alert: {title}\n\n"
             f"{message}"
         )
 
@@ -240,12 +240,17 @@ from django.utils import timezone
 def send_financial_reminder_email(
     reminder,
     reminder_url=None,
+    on_date=None,
 ):
-    today = timezone.localdate()
+    today = on_date or timezone.localdate()
 
     days_remaining = (
         reminder.payment_date - today
     ).days
+
+    is_overdue = days_remaining < 0
+
+    days_overdue = max(0, -days_remaining)
 
     user_name = (
         reminder.user.first_name
@@ -253,9 +258,14 @@ def send_financial_reminder_email(
         or "there"
     )
 
-    subject = (
-        f"Payment Reminder: {reminder.name}"
-    )
+    if is_overdue:
+        subject = (
+            f"Overdue Payment Reminder: {reminder.name}"
+        )
+    else:
+        subject = (
+            f"Payment Reminder: {reminder.name}"
+        )
 
     context = {
         "subject": subject,
@@ -266,6 +276,8 @@ def send_financial_reminder_email(
             "%d %B %Y"
         ),
         "days_remaining": days_remaining,
+        "is_overdue": is_overdue,
+        "days_overdue": days_overdue,
         "reminder_url": reminder_url,
     }
 
@@ -276,13 +288,31 @@ def send_financial_reminder_email(
 
     text_content = (
         f"Hello {user_name},\n\n"
-        f"This is a reminder about your upcoming payment.\n\n"
+    )
+
+    if is_overdue:
+        text_content += (
+            "This is a reminder about a payment that is "
+            "past its due date.\n\n"
+        )
+    else:
+        text_content += (
+            "This is a reminder about your upcoming payment.\n\n"
+        )
+
+    text_content += (
         f"Reminder: {reminder.name}\n"
         f"Amount: {context['amount']}\n"
         f"Payment date: {context['payment_date']}\n\n"
     )
 
-    if days_remaining == 0:
+    if is_overdue:
+        text_content += (
+            f"This payment is {days_overdue} "
+            f"day{'s' if days_overdue != 1 else ''} overdue. "
+            "Please settle it as soon as possible."
+        )
+    elif days_remaining == 0:
         text_content += (
             "This payment is due today."
         )

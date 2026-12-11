@@ -3,9 +3,8 @@ import os
 from datetime import timedelta
 from pathlib import Path
 
+from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
-
-load_dotenv()
 
 
 # ============================================================
@@ -14,26 +13,50 @@ load_dotenv()
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+# Load the project .env by absolute path. Cron jobs and management
+# commands do not necessarily run from the project directory, and a
+# relative lookup would silently skip the .env file there.
+load_dotenv(BASE_DIR / ".env")
+
 
 # ============================================================
 # SECURITY
 # ============================================================
 
-SECRET_KEY = os.environ.get(
-    "DJANGO_SECRET_KEY",
-    "django-insecure-local-development-key-change-me",
-)
-
 DEBUG = os.environ.get("DJANGO_DEBUG", "True").lower() == "true"
 
+DEVELOPMENT_SECRET_KEY = "django-insecure-local-development-key-change-me"
+SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "").strip()
+
+if not SECRET_KEY:
+    if not DEBUG:
+        raise ImproperlyConfigured(
+            "DJANGO_SECRET_KEY must be set when DJANGO_DEBUG=False."
+        )
+    SECRET_KEY = DEVELOPMENT_SECRET_KEY
+
+if not DEBUG and (
+    SECRET_KEY == DEVELOPMENT_SECRET_KEY
+    or SECRET_KEY.startswith("django-insecure-")
+):
+    raise ImproperlyConfigured(
+        "The development Django secret key cannot be used in production."
+    )
+
+default_allowed_hosts = "localhost,127.0.0.1" if DEBUG else ""
 ALLOWED_HOSTS = [
     host.strip()
     for host in os.environ.get(
         "DJANGO_ALLOWED_HOSTS",
-        "localhost,127.0.0.1",
+        default_allowed_hosts,
     ).split(",")
     if host.strip()
 ]
+
+if not DEBUG and not ALLOWED_HOSTS:
+    raise ImproperlyConfigured(
+        "DJANGO_ALLOWED_HOSTS must include the production domain."
+    )
 
 
 # ============================================================
@@ -58,6 +81,8 @@ INSTALLED_APPS = [
     "authentication",
     "Accounts",
     "transactions",
+    "categories",
+    "businesses",
     "loans",
     "reminders",
     "dashboard",
@@ -167,6 +192,20 @@ REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
         "rest_framework_simplejwt.authentication.JWTAuthentication",
     ],
+    "DEFAULT_THROTTLE_CLASSES": [
+        "rest_framework.throttling.ScopedRateThrottle",
+    ],
+    "DEFAULT_THROTTLE_RATES": {
+        "registration": "5/hour",
+        "login": "5/minute",
+        "password_reset": "3/minute",
+        "password_change": "5/minute",
+        "pin_reset": "3/minute",
+        "otp": "10/minute",
+        "security_verification": "10/minute",
+        "reminder_sync": "60/hour",
+        "reminder_task": "30/hour",
+    },
     "DEFAULT_FILTER_BACKENDS": [
         "django_filters.rest_framework.DjangoFilterBackend",
         "rest_framework.filters.SearchFilter",
@@ -303,16 +342,14 @@ CSRF_TRUSTED_ORIGINS = [
 # EMAIL
 # ============================================================
 
-EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
-
 EMAIL_HOST = os.environ.get(
     "EMAIL_HOST",
     "smtp.gmail.com",
 )
 
-EMAIL_HOST_USER = os.environ.get("EMAIL_USER")
+EMAIL_HOST_USER = os.environ.get("EMAIL_USER", "").strip()
 
-EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_PASSWORD")
+EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_PASSWORD", "").strip()
 
 EMAIL_PORT = int(
     os.environ.get(
@@ -321,14 +358,61 @@ EMAIL_PORT = int(
     )
 )
 
-EMAIL_USE_TLS = True
+EMAIL_USE_TLS = (
+    os.environ.get("EMAIL_USE_TLS", "True").lower() == "true"
+)
 
-EMAIL_TIMEOUT = 20
+EMAIL_TIMEOUT = int(os.environ.get("EMAIL_TIMEOUT", "20"))
+
+# EMAIL_BACKEND can be overridden explicitly. When it is not set and SMTP
+# credentials are missing in development, fall back to the console backend
+# so flows like password reset still work (the email/OTP is printed in the
+# runserver terminal instead of failing with SMTP authentication errors).
+EMAIL_BACKEND = os.environ.get("EMAIL_BACKEND", "").strip()
+
+if not EMAIL_BACKEND:
+    if EMAIL_HOST_USER and EMAIL_HOST_PASSWORD:
+        EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+    elif DEBUG:
+        EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+    else:
+        EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
 
 DEFAULT_FROM_EMAIL = os.environ.get(
     "DEFAULT_FROM_EMAIL",
-    EMAIL_HOST_USER,
+    EMAIL_HOST_USER or "no-reply@pcashflow.app",
 )
+
+
+# ============================================================
+# FINANCIAL REMINDERS
+# ============================================================
+
+# Shared secret used by the optional HTTP trigger
+# (POST /api/tasks/run-reminders/). When empty, the endpoint is disabled.
+REMINDER_TASK_TOKEN = os.environ.get(
+    "REMINDER_TASK_TOKEN",
+    "",
+).strip()
+
+# How far back to look for overdue reminders. 0 means no limit.
+REMINDER_OVERDUE_LOOKBACK_DAYS = int(
+    os.environ.get(
+        "REMINDER_OVERDUE_LOOKBACK_DAYS",
+        "365",
+    )
+)
+
+# Stop sending overdue notifications after this many days past due.
+# 0 means keep notifying indefinitely.
+REMINDER_OVERDUE_MAX_DAYS = int(
+    os.environ.get(
+        "REMINDER_OVERDUE_MAX_DAYS",
+        "0",
+    )
+)
+
+
 # STORAGE CONFIGURATION
 STORAGES = {
     "default": {

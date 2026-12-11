@@ -8,11 +8,7 @@ from Accounts.models import Account
 
 from .models import Loan
 
-from decimal import Decimal
 
-
-
-from .models import Loan
 class LoanSerializer(serializers.ModelSerializer):
     account = serializers.PrimaryKeyRelatedField(
         queryset=Account.objects.all(),
@@ -94,7 +90,10 @@ class LoanSerializer(serializers.ModelSerializer):
         and the selected account.
         """
 
-        account = attrs.get("account")
+        account = attrs.get(
+            "account",
+            getattr(self.instance, "account", None),
+        )
 
         # On PATCH, account may not be included.
         if account is None:
@@ -114,7 +113,6 @@ class LoanSerializer(serializers.ModelSerializer):
             })
 
         return attrs
-
 
 
 class LoanPaymentSerializer(serializers.Serializer):

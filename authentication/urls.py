@@ -48,6 +48,12 @@ urlpatterns += [
     path("password/reset/", ResetPasswordView.as_view()),
     path("security/pin_reset/request_otp/", ForgotPinView.as_view()),
     path("security/pin_reset/verify_otp/", VerifyPinResetOTPView.as_view()),
+    path(
+        "security/pin_reset/reset_pin/",
+        ResetPinView.as_view(),
+        name="reset-pin",
+    ),
+    # Backward compatibility for previously released mobile clients.
     path("security/pin_reset/rest_pin/", ResetPinView.as_view()),
     path(
         "token/verify/",

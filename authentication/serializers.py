@@ -1,4 +1,6 @@
 from django.contrib.auth import authenticate
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
 from rest_framework_simplejwt.serializers import TokenRefreshSerializer
 from rest_framework_simplejwt.tokens import RefreshToken
@@ -25,23 +27,26 @@ class RegisterSerializer(serializers.ModelSerializer):
         ]
 
     def validate(self, attrs):
-
         if attrs["password"] != attrs["password_confirmation"]:
             raise serializers.ValidationError({"password": "Passwords do not match"})
+
+        try:
+            validate_password(attrs["password"])
+        except DjangoValidationError as error:
+            raise serializers.ValidationError({"password": error.messages})
 
         return attrs
 
     def create(self, validated_data):
-
         validated_data.pop("password_confirmation")
 
-        user = User.objects.create_user(
+        return User.objects.create_user(
             email=validated_data["email"],
             phone_number=validated_data.get("phone_number"),
+            first_name=validated_data.get("first_name", ""),
+            last_name=validated_data.get("last_name", ""),
             password=validated_data["password"],
         )
-
-        return user
 
 
 class LoginSerializer(serializers.Serializer):
@@ -120,6 +125,34 @@ class VerifyPasswordResetOTPSerializer(serializers.Serializer):
     )
 
 
+class VerifyPinResetOTPSerializer(serializers.Serializer):
+    otp = serializers.RegexField(
+        regex=r"^\d{6}$",
+        error_messages={
+            "invalid": "OTP must be a 6-digit code.",
+        },
+    )
+
+
+class ResetPinSerializer(serializers.Serializer):
+    reset_token = serializers.CharField()
+    pin = serializers.RegexField(
+        regex=r"^\d{6}$",
+        write_only=True,
+        error_messages={
+            "invalid": "PIN must contain exactly 6 digits.",
+        },
+    )
+    confirm_pin = serializers.CharField(write_only=True)
+
+    def validate(self, attrs):
+        if attrs["pin"] != attrs["confirm_pin"]:
+            raise serializers.ValidationError(
+                {"confirm_pin": "PINs do not match."}
+            )
+        return attrs
+
+
 class ResetPasswordSerializer(serializers.Serializer):
     reset_token = serializers.CharField()
 
@@ -175,7 +208,16 @@ class WalletFlowTokenVerifySerializer(TokenVerifySerializer):
 class CurrentUserSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
-        fields = "__all__"
+        fields = [
+            "id",
+            "first_name",
+            "last_name",
+            "email",
+            "phone_number",
+            "is_active",
+            "is_verified",
+        ]
+        read_only_fields = ["id", "email", "is_active", "is_verified"]
 from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
 from rest_framework import serializers
@@ -286,3 +328,41 @@ class AppVersionSerializer(serializers.ModelSerializer):
             "id",
             "updated_at",
         ]
+
+
+class DeleteAccountSerializer(serializers.Serializer):
+    """Confirms a destructive account deletion request.
+
+    The caller must re-enter the account password and type the literal
+    string ``DELETE``. Both checks are enforced server-side so a client
+    bug or a stale token cannot delete an account by accident.
+    """
+
+    password = serializers.CharField(
+        write_only=True,
+        required=True,
+        trim_whitespace=False,
+    )
+
+    confirmation = serializers.CharField(
+        write_only=True,
+        required=True,
+        trim_whitespace=False,
+    )
+
+    def validate_confirmation(self, value):
+        if value != "DELETE":
+            raise serializers.ValidationError(
+                'Type "DELETE" to confirm account deletion.'
+            )
+        return value
+
+    def validate(self, attrs):
+        user = self.context["request"].user
+
+        if not user.check_password(attrs["password"]):
+            raise serializers.ValidationError(
+                {"password": "Password is incorrect."}
+            )
+
+        return attrs

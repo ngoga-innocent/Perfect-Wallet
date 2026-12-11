@@ -19,7 +19,7 @@ def generate_qr_code(
         secret
     ).provisioning_uri(
         name=email,
-        issuer_name="WalletFlow"
+        issuer_name="P Cash Flow"
     )
 
 
