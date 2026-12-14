@@ -783,6 +783,128 @@
       }
 
       /* =========================
+           LEGAL / PRIVACY
+        ========================= */
+
+      .legal-section {
+        padding: 90px 0;
+        background: var(--background);
+        border-top: 1px solid var(--border);
+      }
+
+      .legal-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 24px;
+        margin-top: 10px;
+      }
+
+      .legal-card {
+        background: white;
+        border: 1px solid var(--border);
+        border-radius: 22px;
+        padding: 32px;
+        box-shadow: 0 10px 30px rgba(15, 23, 42, 0.04);
+      }
+
+      .legal-card-header {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        margin-bottom: 18px;
+      }
+
+      .legal-icon {
+        width: 46px;
+        height: 46px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 14px;
+        background: rgba(16, 100, 77, 0.09);
+        color: var(--primary);
+        font-size: 20px;
+        flex-shrink: 0;
+      }
+
+      .legal-icon.gold {
+        background: rgba(245, 197, 66, 0.16);
+        color: #9a7200;
+      }
+
+      .legal-card h3 {
+        font-size: 22px;
+        letter-spacing: -0.5px;
+        margin-bottom: 2px;
+      }
+
+      .legal-updated {
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      .legal-card p {
+        color: var(--muted);
+        font-size: 14px;
+        line-height: 1.75;
+        margin-bottom: 14px;
+      }
+
+      .legal-card p:last-child {
+        margin-bottom: 0;
+      }
+
+      .legal-list {
+        list-style: none;
+        margin: 0 0 16px;
+        padding: 0;
+        display: grid;
+        gap: 10px;
+      }
+
+      .legal-list li {
+        position: relative;
+        padding-left: 18px;
+        color: var(--muted);
+        font-size: 14px;
+        line-height: 1.7;
+      }
+
+      .legal-list li::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        top: 0.6em;
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--secondary);
+      }
+
+      .legal-list strong {
+        color: var(--dark);
+      }
+
+      .legal-note {
+        margin-top: 28px;
+        padding: 18px 20px;
+        background: rgba(16, 100, 77, 0.06);
+        border: 1px solid rgba(16, 100, 77, 0.12);
+        border-radius: 14px;
+        color: #355a4f;
+        font-size: 13px;
+        line-height: 1.7;
+        text-align: center;
+      }
+
+      .legal-note a {
+        color: var(--primary);
+        font-weight: 700;
+        text-decoration: underline;
+        text-underline-offset: 2px;
+      }
+
+      /* =========================
            FOOTER
         ========================= */
 
@@ -826,6 +948,24 @@
         color: white;
 
         font-size: 12px;
+      }
+
+      .footer-links {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        flex-wrap: wrap;
+      }
+
+      .footer-links a {
+        color: var(--muted);
+        font-size: 13px;
+        font-weight: 600;
+        transition: color 0.2s ease;
+      }
+
+      .footer-links a:hover {
+        color: var(--primary);
       }
 
       .copyright {
@@ -872,6 +1012,12 @@
 
         .floating-pill.two {
           right: 0;
+        }
+      }
+
+      @media (max-width: 900px) {
+        .legal-grid {
+          grid-template-columns: 1fr;
         }
       }
 
@@ -950,9 +1096,21 @@
           border-radius: 24px;
         }
 
+        .legal-section {
+          padding: 70px 0;
+        }
+
+        .legal-card {
+          padding: 24px;
+        }
+
         .footer-inner {
           flex-direction: column;
           text-align: center;
+        }
+
+        .footer-links {
+          justify-content: center;
         }
       }
     </style>
@@ -973,7 +1131,8 @@
 
         <nav class="nav-links">
           <a href="#features">Features</a>
-          <a href="#about">About</a>
+          <a href="#privacy">Privacy</a>
+          <a href="#terms">Terms</a>
         </nav>
 
         <div class="nav-actions">
@@ -1181,6 +1340,133 @@
           </div>
         </div>
       </section>
+
+      <!-- =========================
+     TERMS & PRIVACY
+========================= -->
+
+      <section class="legal-section" id="privacy">
+        <div class="container">
+          <div class="section-heading">
+            <div class="eyebrow">
+              <span class="eyebrow-dot"></span>
+              Terms &amp; Privacy
+            </div>
+
+            <h2>Your data, handled with care.</h2>
+
+            <p>
+              P Cash Flow is built to help you stay in control of your money.
+              Here is how we protect your information and the terms that apply
+              when you use the app.
+            </p>
+          </div>
+
+          <div class="legal-grid">
+            <div class="legal-card" id="privacy-policy">
+              <div class="legal-card-header">
+                <div class="legal-icon">&#128274;</div>
+                <div>
+                  <h3>Privacy Policy</h3>
+                  <div class="legal-updated">Last updated: 2026</div>
+                </div>
+              </div>
+
+              <p>
+                We collect only the information needed to provide the P Cash
+                Flow service and keep your account secure.
+              </p>
+
+              <ul class="legal-list">
+                <li>
+                  <strong>Information you provide:</strong> account details
+                  (such as your name and email), and the financial records you
+                  choose to store, including accounts, transactions, loans, and
+                  reminders.
+                </li>
+                <li>
+                  <strong>How we use it:</strong> to operate the app, sync your
+                  data across your devices, send important notifications you
+                  enable, and improve reliability and support.
+                </li>
+                <li>
+                  <strong>Data security:</strong> your data is transmitted over
+                  encrypted connections and protected with authentication and
+                  security controls such as PIN and authenticator options.
+                </li>
+                <li>
+                  <strong>No sale of data:</strong> we do not sell your personal
+                  or financial information to third parties.
+                </li>
+                <li>
+                  <strong>Your control:</strong> you can review and update your
+                  information in the app, and you may request deletion of your
+                  account and associated data by contacting us.
+                </li>
+              </ul>
+
+              <p>
+                P Cash Flow is a personal finance tracking tool. It does not
+                connect to your bank or move money on your behalf.
+              </p>
+            </div>
+
+            <div class="legal-card" id="terms">
+              <div class="legal-card-header">
+                <div class="legal-icon gold">&#128220;</div>
+                <div>
+                  <h3>Terms of Service</h3>
+                  <div class="legal-updated">Last updated: 2026</div>
+                </div>
+              </div>
+
+              <p>
+                By creating an account or using P Cash Flow, you agree to these
+                terms.
+              </p>
+
+              <ul class="legal-list">
+                <li>
+                  <strong>Your account:</strong> you are responsible for keeping
+                  your login credentials and security PIN confidential and for
+                  activity under your account.
+                </li>
+                <li>
+                  <strong>Your data:</strong> you retain ownership of the
+                  financial information you enter. You grant us permission to
+                  store and process it solely to provide the service.
+                </li>
+                <li>
+                  <strong>Acceptable use:</strong> you agree not to misuse the
+                  service, attempt unauthorized access, or use it for unlawful
+                  purposes.
+                </li>
+                <li>
+                  <strong>Service availability:</strong> we aim to keep P Cash
+                  Flow available and reliable, but the service is provided "as
+                  is" and may change or be interrupted.
+                </li>
+                <li>
+                  <strong>Not financial advice:</strong> P Cash Flow provides
+                  tracking and organizational tools only and does not provide
+                  financial, legal, or tax advice.
+                </li>
+              </ul>
+
+              <p>
+                We may update these terms and this policy from time to time.
+                Continued use of the app after changes means you accept the
+                updated terms.
+              </p>
+            </div>
+          </div>
+
+          <div class="legal-note">
+            Questions about privacy or these terms? Contact us at
+            <a href="mailto:peratech001@gmail.com">peratech001@gmail.com</a>.
+          </div>
+        </div>
+      </section>
     </main>
 
     <!-- =========================
@@ -1195,7 +1481,13 @@
           P Cash Flow
         </div>
 
-        <div class="copyright">© 2026 P Cash Flow. All rights reserved.</div>
+        <div class="footer-links">
+          <a href="#privacy-policy">Privacy Policy</a>
+          <a href="#terms">Terms of Service</a>
+          <a href="mailto:peratech001@gmail.com">Contact</a>
+        </div>
+
+        <div class="copyright">&copy; 2026 P Cash Flow. All rights reserved.</div>
       </div>
     </footer>
   </body>
